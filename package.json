@@ -1,0 +1,18 @@
+{
+  "name": "calcul-pose-cm2",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Application web d'entraînement au calcul posé pour le CM2 (opérations interactives case par case, mode TNI, espace enseignant).",
+  "scripts": {
+    "test": "node tests/run.mjs && node tests/prof.mjs",
+    "start": "npx --yes serve public",
+    "apercu": "node tools/bundle.mjs",
+    "chiffrer": "node tools/chiffrer.mjs",
+    "verifier": "node tools/verifier.mjs",
+    "fabriquer": "node prive/fabriquer.mjs",
+    "prototype": "node tools/proto_bex.mjs",
+    "test:navigateur": "python3 tests/e2e.py",
+    "qcm": "node tools/qcm_md.mjs"
+  },
+  "license": "UNLICENSED"
+}
