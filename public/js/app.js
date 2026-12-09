@@ -8,7 +8,8 @@ import { mountProf } from './prof.js';
 import * as store from './store.js';
 import { resGroupsHtml } from './content/ressources.js';
 import { learnList, learnNotion } from './pose/apprendre.js';
-import { reviseSetup } from './pose/reviser.js';
+import { reviseSetup, runQcm } from './pose/reviser.js';
+import { HUB, hubSend, hubDoneHtml, hubCatalogue } from './hub.js';
 
 const app = document.getElementById('app');
 let current = null;
@@ -70,8 +71,26 @@ function trainSetup() {
   $('#go').addEventListener('click', () => { save(); runTraining({ setView, mount }, state.cfg, state.count, { onExit: () => { location.hash = '#entrainer'; } }); });
 }
 
+// Démarrage direct depuis l'accueil « Je révise, je mémorise » (voir hub.js).
+function hubRoute(path) {
+  const ctx = { setView, mount };
+  if (path === 'catalogue') { hubCatalogue(NOTIONS); return true; }
+  if (path === '' || path === 'accueil') { mount(null); setView(hubDoneHtml(), { title: 'Terminé' }); hubSend('fini'); return true; }
+  const p = params(), id = p.get('n'), q = Number(p.get('q')) || 3;
+  if (!p.has('auto') || !byId[id]) return false;
+  if (path === 'apprendre') learnNotion(ctx, id);
+  else if (path === 'reviser') runQcm(ctx, [id], q);
+  else if (path === 'entrainer') {
+    const cfg = normalize({ ...byId[id].preset });
+    if (!feasible(cfg)) cfg.level = 1;
+    runTraining(ctx, cfg, q, { onExit: () => { location.hash = '#accueil'; } });
+  } else return false;
+  return true;
+}
+
 function route() {
   const path = location.hash.replace(/^#\/?/, '').split('?')[0].replace(/\/$/, '');
+  if (HUB && hubRoute(path)) return;
   $$('#nav a').forEach((a) => (a.dataset.r === path ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   document.body.classList.remove('tni-play');
   if (path === 'entrainer') trainSetup();

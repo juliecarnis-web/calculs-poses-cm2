@@ -10,7 +10,9 @@ import { normalize } from './settings.js';
 import { feasible } from './gen.js';
 import { resGroupsHtml } from '../content/ressources.js';
 
-const PH = ['Je retiens', 'Ma méthode', 'Exemple guidé', 'À toi de jouer'];
+import { HUB } from '../hub.js';
+// Depuis l'accueil « Je révise, je mémorise » : Apprendre = relire la leçon (sans « À toi de jouer », qui est l'activité S'entraîner).
+const PH = ['Je retiens', 'Ma méthode', 'Exemple guidé', 'À toi de jouer'].slice(0, HUB ? 3 : 4);
 const SIGN = { add: '+', sub: '−', mul: '×', div: '÷' };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fracDec = (f) => { const [n, d] = f.split('/'); return fmt({ m: BigInt(n), s: d.length - 1 }); };
@@ -46,7 +48,7 @@ export function learnNotion(ctx, id) {
     document.getElementById('prev')?.addEventListener('click', () => go(S.phase - 1));
     document.getElementById('next')?.addEventListener('click', () => go(S.phase + 1));
   }
-  function go(p) { S.grid?.destroy(); S.grid = null; S.phase = p; S.ex = 0; draw(); }
+  function go(p) { if (HUB && p >= PH.length) { location.hash = '#accueil'; return; } S.grid?.destroy(); S.grid = null; S.phase = p; S.ex = 0; draw(); }
   // Ressources : toujours sous la leçon
   const res = () => `<details class="panel res-panel lres"><summary><h2>Ressources : la vidéo de la leçon</h2></summary>${resGroupsHtml(NOTIONS, [id], { open: true })}</details>`;
   const exChips = () => (C.exemples.length > 1 ? `<div class="chips" role="group" aria-label="Exemples">${C.exemples.map((x, k) => `<button type="button" class="chip" data-ex="${k}" aria-pressed="${k === S.ex}">${esc(exampleLabel(x))}</button>`).join('')}</div>` : '');
@@ -79,7 +81,7 @@ export function learnNotion(ctx, id) {
         ${C.probleme ? `<p class="vnote">${esc(C.probleme)}</p>` : ''}
         <div class="guide"><div class="gwrap" id="gw"></div><div id="say" aria-live="polite"></div></div>
         <div class="actions"><button class="btn ghost" id="sp">← Étape</button><button class="btn" id="sn">Étape suivante →</button><button class="btn ghost" id="sa">Tout montrer</button><button class="btn ghost" id="s0">↺ Recommencer</button></div>
-        ${nav('À toi de jouer')}${res()}`, { title: n.short });
+        ${nav(HUB ? 'J’ai fini ma leçon ✓' : 'À toi de jouer')}${res()}`, { title: n.short });
       S.grid = mountGrid(document.getElementById('gw'), L, { min: 30, max: 64 });
       const say = (s) => { document.getElementById('say').innerHTML = s.k ? `<p class="stepno">Étape ${s.k} / ${s.total}</p><p class="bubble big">${esc(s.say)}</p>${s.k === s.total ? `<p class="fbk ok"><b>Résultat :</b> ${esc(L.answer)}</p>` : ''}` : '<p class="bubble big">Clique sur « Étape suivante » : je pose et j’effectue le calcul pas à pas. Dans la bulle : ce que je calcule dans ma tête.</p>'; };
       say(S.grid.showSteps(0));
