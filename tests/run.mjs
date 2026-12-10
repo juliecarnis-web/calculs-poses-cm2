@@ -6,6 +6,8 @@ import { layoutOf } from '../public/js/pose/layout.js';
 import { checkValues } from '../public/js/pose/grid.js';
 
 let fails = 0, checks = 0;
+// Proposition normalisée : espaces, ponctuation et casse ignorés ; 3,5 = 3,50 pour les nombres.
+const normC = (s) => { const t = String(s).toLowerCase().replace(/[\s\u00a0\u202f]/g, '').replace(/(\d),(\d)/g, '$1§$2').replace(/[.,;:!?«»"’'()…\-–—]/g, '').replace(/§/g, ','); return /^\d+(,\d+)?$/.test(t) ? t.replace(/(,\d*?)0+$/, '$1').replace(/,$/, '') : t; };
 const ok = (cond, msg) => { checks++; if (!cond) { fails++; if (fails < 40) console.error('✗', msg); } };
 
 // ───────── Arithmétique indépendante : chaînes « 1234,56 » ─────────
@@ -200,8 +202,9 @@ for (const cfg of [{ op: 'add', level: 2, exp: 3, types: ['int'] }, { op: 'div',
   let nq = 0;
   for (const [n, list] of Object.entries(QCM)) for (const it of list) {
     const Q = buildQ(it); nq++;
-    ok(Q.choices.length >= 3 && Q.choices.length <= 4 && new Set(Q.choices).size === Q.choices.length && Q.correct === 0, `QCM ${n} : ${Q.q} ${Q.choices}`);
-    ok(Q.why && Q.why.length > 10, `QCM ${n} : explication absente`);
+    ok(Q.choices.length === 4 && new Set(Q.choices.map(normC)).size === 4 && Q.correct === 0 && Q.choices.includes(Q.choices[Q.correct]), `QCM ${n} : 4 propositions distinctes : ${Q.q} ${Q.choices}`);
+    ok(Q.why && Q.why.trim().length > 10, `QCM ${n} : explication absente`);
+    ok(Q.q && Q.q.trim().length > 5, `QCM ${n} : question vide`);
     if (it.calc) {
       const [op, a, b0] = it.calc; const b = b0.includes('/') ? (() => { const [x, d] = b0.split('/'); return fromUnits(BigInt(x), d.length - 1); })() : b0.replace(/\s/g, '');
       const A = a.replace(/\s/g, ''); const sp = (t) => t.replace(/[\u202f ]/g, '');
@@ -215,11 +218,43 @@ for (const cfg of [{ op: 'add', level: 2, exp: 3, types: ['int'] }, { op: 'div',
         want = Q.q.includes('écriture') ? `${A}=(${q}×${d})+${r}` : q;
       }
       ok(sp(Q.choices[0]) === sp(want), `QCM ${n} : ${Q.q} → ${Q.choices[0]} ≠ ${want}`);
-      ok(Q.choices.slice(1).every((c) => sp(c) !== sp(want)), `QCM ${n} : distracteur égal à la réponse (${Q.q})`);
+      ok(Q.choices.slice(1).every((c) => sp(c) !== sp(want) && normC(c) !== normC(want)), `QCM ${n} : distracteur égal à la réponse (${Q.q})`);
     }
   }
-  ok(nq >= 50, `QCM : ${nq} questions`);
+  ok(nq >= 400, `QCM : ${nq} questions`);
 }
+
+// ───────── 3 ter. Banque de QCM : 40 questions par chapitre, ni doublon ni question trop proche, typographie ─────────
+{
+  const { QCM, buildQ } = await import('../public/js/content/qcm.js');
+  const { createHash } = await import('node:crypto');
+  // Les 61 questions d'origine (avant l'enrichissement) doivent rester présentes et inchangées.
+  const ORIG = new Set(['ce0621b0acef', '0b87e4a9287a', 'cb4313a7393e', 'a95cce32ce0f', 'e120277ae70b', 'e226ddad214d', '37e46a86d8b0', '237aad01a07a', 'dd2a3331509f', 'aafea4cd445c', '0323cf8482e2', 'f8395677e57d', 'e84847469428', 'aef23c627ae7', '0e4d65bf63c7', '8169f973dc74', '29d85674906b', '1ecb8ade1d2e', 'fa1a9b5b85c7', 'c12d02b21ff8', '9621a5174580', '68f5fefb6153', 'f245bdfc072e', 'a2089dba286c', 'fc43e4d91d67', 'c167945a2b3f', 'f919d550be0e', '490a6fc5336e', 'd38da323218c', '38592c089d0f', '1be8967bbb5f', '0b2d89a680e5', 'c44bbc043c2e', '47aff0161d5e', 'a27e72613f96', '9ad9336c3a4a', 'fecf7fd2ec70', '5ace242cf0db', 'd8c4595de85c', 'e1b6ebbcc5dd', '0993da2fe75b', 'd7e1e7366d71', '2962a31f7a37', '4283556ac73a', '131f741e36f5', '0ea63a357f42', 'de4ae45aee0e', '3d491d84ad14', '4bcd691ca94c', '854c5e48eccf', '72c23bccf9c2', '0e256aa1ef41', '4e68685d59a3', 'f188f809a630', 'a3d509e9616d', '729b31bdaa26', 'd5429bd20479', '511a2a63dee1', 'e2b10ceb0e63', 'fb5c2627e752', '11f9e8b4b1d1']);
+  const hash = (it) => createHash('sha256').update(JSON.stringify(it)).digest('hex').slice(0, 12);
+  const all = Object.entries(QCM).flatMap(([n, l]) => l.map((it, k) => ({ id: `${n}-${k + 1}`, it, Q: buildQ(it), orig: ORIG.has(hash(it)) })));
+  ok(all.filter((x) => x.orig).length === ORIG.size, `QCM : questions d’origine modifiées ou supprimées (${all.filter((x) => x.orig).length}/${ORIG.size})`);
+  for (let n = 0; n <= 9; n++) ok((QCM[n] || []).length >= 40, `QCM chapitre ${n} : ${(QCM[n] || []).length} questions (40 attendues)`);
+  // Typographie française des nouvelles questions : apostrophe courbe, espace insécable avant ? ! : ; et dans « ».
+  for (const x of all.filter((y) => !y.orig)) for (const t of [x.Q.q, x.Q.why, ...x.Q.choices]) {
+    ok(!/'/.test(t), `QCM ${x.id} : apostrophe droite dans « ${t} »`);
+    ok(!/[  ][?!:;]/.test(t) && !/[^\s \d][?!;](?=\S)/.test(t), `QCM ${x.id} : espace insécable manquante avant ? ! : ; dans « ${t} »`);
+    ok(!/«(?! )|(?<! )»/.test(t), `QCM ${x.id} : espace insécable manquante dans les guillemets « ${t} »`);
+  }
+  // Aucune question en double : même énoncé et mêmes propositions, ou même calcul (ordre des termes compris pour + et ×).
+  const key = (x) => (x.it.calc ? (() => { const [op, a, b] = x.it.calc; const A = a.replace(/\s/g, ''), B = b.replace(/\s/g, ''); return `calc:${op}:${op === 'add' || op === 'mul' ? [A, B].sort().join('|') : A + '|' + B}:${x.Q.q.includes('écriture')}`; })() : `txt:${normC(x.Q.q)}:${x.Q.choices.map(normC).sort().join('|')}`);
+  const seen = new Map();
+  for (const x of all) { const k = key(x); ok(!seen.has(k), `QCM : ${x.id} est un doublon de ${seen.get(k)}`); seen.set(k, x.id); }
+  // Questions trop proches : mots de l'énoncé et des propositions presque identiques (indice de Jaccard ≥ 0,75).
+  const tok = (s) => new Set(s.toLowerCase().replace(/[  ]/g, ' ').replace(/(\d) (?=\d{3})/g, '$1').split(/[^a-zà-ÿœæ0-9,’]+|(?<!\d),|,(?!\d)/).filter((w) => w.length > 1 || /\d/.test(w)));
+  const jac = (a, b) => { let i = 0; for (const w of a) if (b.has(w)) i++; return i / (a.size + b.size - i); };
+  const toks = all.map((x) => tok(`${x.Q.q} ${x.Q.choices.join(' ')}`));
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+    if (all[i].orig && all[j].orig) continue;
+    const s = jac(toks[i], toks[j]);
+    ok(s < 0.75, `QCM : questions trop proches (${s.toFixed(2)}) ${all[i].id} « ${all[i].Q.q} » / ${all[j].id} « ${all[j].Q.q} »`);
+  }
+}
+
 // ───────── 4. Combinaisons absurdes : refusées ─────────
 ok(!feasible({ op: 'mul', level: 2, exp: 1, types: ['int'], mulDigits: 2 }), '< 10 avec un multiplicateur à 2 chiffres : impossible');
 ok(!feasible({ op: 'add', level: 3, exp: 1, types: ['int'] }), '< 10, addition d\'entiers en cascade : impossible');
