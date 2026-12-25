@@ -10,6 +10,7 @@ import { resGroupsHtml } from './content/ressources.js';
 import { learnList, learnNotion } from './pose/apprendre.js';
 import { reviseSetup, runQcm } from './pose/reviser.js';
 import { HUB, hubSend, hubDoneHtml, hubCatalogue } from './hub.js';
+import { PONT } from './pont-prof.js'; // pont avec « Dans ma classe ! » : inactif hors de ce site
 
 const app = document.getElementById('app');
 let current = null;

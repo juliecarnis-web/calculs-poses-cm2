@@ -141,3 +141,9 @@ Doublons 146 = 144 ; 163 = 162 ; 173 = 162 (additions dans le chapitre des soust
 
 ### Ressources complémentaires et vidéos
 Mécanisme de l'app d'histoire (liste par notion, nouvel onglet, 🎬 / R au TNI) ; les liens sont ceux du manuel, et seulement eux. **Titres non vérifiés** : YouTube et Canopé n'ont pas pu être consultés d'ici ; les titres sont lus sur les vignettes du manuel (ex. « Revoir la soustraction posée, Maître Lucas, 10 min 39 »). La même vidéo sert pour les notions 1, 2 et 3 (« Additionner et soustraire des nombres décimaux ») et pour 5 et 6 (« Multiplier des nombres décimaux »), comme dans le manuel. Notion 9 : la vidéo traite d'une « division décimale de 2 entiers » (remarque affichée). Le lien « additions à imprimer » (pages-informatique.com), présent en tête de chaque chapitre, est proposé une fois, pour toutes les notions. **À faire** : ouvrir chaque lien une fois.
+
+## Pont avec « Dans ma classe ! »
+Trois changements seulement : `public/js/pont-prof.js` (commun à toutes les applis), `public/js/pont-appli.js` (propre à cette appli) et une ligne d'import dans `public/js/app.js`.
+Le pont est inactif quand l'appli est ouverte normalement. Il n'obéit qu'à l'adresse écrite dans `ORIGINES` (`pont-prof.js`), et ne donne les exercices qu'avec le mot de passe de l'espace enseignant, qui n'est enregistré nulle part.
+La fiche (PDF, modelage) et la projection d'un exercice sont celles de l'appli : le pont utilise ses boutons « Préparer le PDF » et « Projeter au TNI » (`#pprint`, `#pplay`) et la classe `.xex`. Garder ces noms si `prof.js` change.
+Tests : `node tests/pont.mjs`.
